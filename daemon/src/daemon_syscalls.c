@@ -164,20 +164,8 @@ static scePthreadCreate_t p_pthread_create = NULL;
 void daemon_kernel_init(void) {
     if (s_hKernel != 0 && p_send_notif != NULL && p_pthread_create != NULL) return;
 
-    // 1. Try loading libkernel
-    int h = 0;
-    daemon_sys_load_prx("/system/common/lib/libkernel.sprx", &h);
-    if (h == 0) daemon_sys_load_prx("libkernel.sprx", &h);
-    if (h == 0) daemon_sys_load_prx("/system/common/lib/libkernel_sys.sprx", &h);
-    if (h == 0) daemon_sys_load_prx("libkernel_sys.sprx", &h);
-
-    if (h != 0) {
-        s_hKernel = h;
-        daemon_sys_dlsym(s_hKernel, "sceKernelSendNotificationRequest", (void**)&p_send_notif);
-        daemon_sys_dlsym(s_hKernel, "scePthreadCreate", (void**)&p_pthread_create);
-    }
-
-    // 2. Fallback: query loaded module list via syscall 592
+    // Use the libkernel this process already has. Loading libkernel.sprx next to
+    // libkernel_sys.sprx crashes the next payload GoldHEN starts here.
     if (!p_send_notif || !p_pthread_create) {
         int handles[64];
         int count = 0;
